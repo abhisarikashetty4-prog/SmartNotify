@@ -1,0 +1,17 @@
+node_modules/
+functions/node_modules/
+server/node_modules/
+dist/
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+.env
+.env.local
+.env.*.local
+.env.*
+!.env.example
+*.pem
+*service-account*.json
+*firebase-adminsdk*.json
+.DS_Store
+Thumbs.db

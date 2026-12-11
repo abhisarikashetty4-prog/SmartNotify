@@ -1,0 +1,374 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && 'admin' in request.auth.token
+        && request.auth.token.admin == true;
+    }
+
+    function isTeacher() {
+      return signedIn()
+        && 'teacher' in request.auth.token
+        && request.auth.token.teacher == true
+        && (!('admin' in request.auth.token) || request.auth.token.admin != true)
+        && exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+
+    function isTeacherOwner(uid) {
+      return isOwner(uid)
+        && 'teacher' in request.auth.token
+        && request.auth.token.teacher == true
+        && exists(/databases/$(database)/documents/teachers/$(uid));
+    }
+
+    function isMedicalUser() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('category', '') == 'Medical'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'medical'
+        && (!('teacher' in request.auth.token) || request.auth.token.teacher != true)
+        && (!('admin' in request.auth.token) || request.auth.token.admin != true);
+    }
+
+    function isStudent() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('category', '') == 'Student'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'student'
+        && (!('teacher' in request.auth.token) || request.auth.token.teacher != true)
+        && (!('admin' in request.auth.token) || request.auth.token.admin != true);
+    }
+
+    function ownsAcademicRecord(data) {
+      return isStudent() && data.studentUid == request.auth.uid;
+    }
+
+    function matchesStudentScope(data) {
+      let student = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return isStudent()
+        && data.collegeName == student.collegeName
+        && data.class == student.class
+        && data.semester == student.semester;
+    }
+
+    function teacherAssignmentMatches(data) {
+      let assignmentPath = /databases/$(database)/documents/teachers/$(request.auth.uid)/assignments/$(data.assignmentId);
+      return isTeacher()
+        && data.teacherUid == request.auth.uid
+        && data.assignmentId is string
+        && exists(assignmentPath)
+        && get(assignmentPath).data.collegeName == data.collegeName
+        && get(assignmentPath).data.className == data.class
+        && get(assignmentPath).data.semester == data.semester
+        && data.subject is string
+        && data.subject in get(assignmentPath).data.subjects;
+    }
+
+    function validCategory(category) {
+      return category in ['Student', 'Medical', 'Farmer'];
+    }
+
+    function validSelfRole(data) {
+      return (data.category == 'Student' && data.role == 'student')
+        || (data.category == 'Farmer' && data.role == 'farmer')
+        || (data.category == 'Medical' && data.role == 'medical');
+    }
+
+    function validStudentProfile(data) {
+      return data.category != 'Student'
+        || (data.collegeName is string && data.collegeName.size() > 0
+          && data.studentId is string && data.studentId.size() > 0
+          && data.class is string && data.class.size() > 0
+          && data.semester is int && data.semester >= 1 && data.semester <= 12);
+    }
+
+    function validPhoneProfile(data) {
+      return data.category == 'Student'
+        || ('phone_number' in request.auth.token
+          && request.auth.token.phone_number is string
+          && data.phone == request.auth.token.phone_number
+          && data.phone.matches('^\\+91[6-9][0-9]{9}$')
+          && ((data.category == 'Farmer'
+                && data.village is string && data.village.size() > 0
+                && data.district is string && data.district.size() > 0)
+            || (data.category == 'Medical'
+                && (!('shopName' in data) || data.shopName is string)
+                && data.location is string && data.location.size() > 0))
+          && data.locationKeys is list
+          && data.locationKeys.size() > 0
+          && 'all' in data.locationKeys);
+    }
+
+    function hasLocationAudience(data) {
+      let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return data.audienceLocations is list
+        && profile.locationKeys is list
+        && (data.audienceLocations.hasAny(profile.locationKeys)
+          || 'all' in data.audienceLocations);
+    }
+
+    function validCategoryNotification(data) {
+      return validCategory(data.category)
+        && data.priority in ['High', 'Medium', 'Low']
+        && data.status in ['Scheduled', 'Sent']
+        && data.title is string
+        && data.message is string
+        && ((data.category == 'Student')
+          || (data.location is string
+            && data.audienceLocations is list
+            && data.audienceLocations.size() > 0
+            && (data.expiryDate is string)));
+    }
+
+    function validAttendanceRecord(data) {
+      return data.studentUid is string
+        && data.subject is string && data.subject.size() > 0
+        && data.totalClasses is int && data.totalClasses > 0
+        && data.attendedClasses is int
+        && data.attendedClasses >= 0
+        && data.attendedClasses <= data.totalClasses;
+    }
+
+    function validMarksRecord(data) {
+      return data.studentUid is string
+        && data.subject is string && data.subject.size() > 0
+        && data.examType is string && data.examType.size() > 0
+        && (data.marksObtained is int || data.marksObtained is float)
+        && (data.totalMarks is int || data.totalMarks is float)
+        && data.marksObtained >= 0
+        && data.totalMarks > 0
+        && data.marksObtained <= data.totalMarks;
+    }
+
+    function validAcademicNotification(data) {
+      return data.type in ['assignment', 'exam', 'announcement']
+        && data.title is string && data.title.size() > 0
+        && data.description is string
+        && data.collegeName is string && data.collegeName.size() > 0
+        && data.class is string && data.class.size() > 0
+        && data.semester is int && data.semester >= 1 && data.semester <= 12
+        && ((data.type == 'assignment'
+              && data.subject is string && data.subject.size() > 0
+              && (data.deadline is string || data.deadline is timestamp))
+          || (data.type == 'exam'
+              && data.subject is string && data.subject.size() > 0
+              && (data.examDate is string || data.examDate is timestamp))
+          || data.type == 'announcement');
+    }
+
+    function validTeacherAcademicNotification(data) {
+      return data.type in ['assignment', 'exam']
+        && data.teacherUid == request.auth.uid
+        && data.assignmentId is string
+        && data.subject is string && data.subject.size() > 0
+        && data.priority in ['High', 'Medium', 'Low']
+        && data.status == 'Published'
+        && validAcademicNotification(data);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && validCategory(request.resource.data.category)
+        && validSelfRole(request.resource.data)
+        && validStudentProfile(request.resource.data)
+        && validPhoneProfile(request.resource.data)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && (!('email' in request.resource.data) || request.resource.data.email is string);
+
+      allow update: if isAdmin() || (isOwner(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.category == resource.data.category
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && (resource.data.category == 'Student'
+          || (request.resource.data.phone == resource.data.phone
+            && validPhoneProfile(request.resource.data)))
+        && ((resource.data.category == 'Student'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['name', 'organization', 'phone', 'browserPushEnabled', 'fcmToken', 'updatedAt']))
+          || (resource.data.category == 'Farmer'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['name', 'organization', 'village', 'district', 'locationKeys', 'browserPushEnabled', 'fcmToken', 'updatedAt']))
+          || (resource.data.category == 'Medical'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['name', 'organization', 'shopName', 'location', 'locationKeys', 'browserPushEnabled', 'fcmToken', 'updatedAt']))));
+
+      allow delete: if isAdmin();
+
+      match /notificationStates/{notificationId} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    match /teachers/{uid} {
+      allow read: if isTeacherOwner(uid) || isAdmin();
+      allow create, update, delete: if isAdmin();
+
+      match /assignments/{assignmentId} {
+        allow read: if isTeacherOwner(uid) || isAdmin();
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    match /{path=**}/assignments/{assignmentId} {
+      allow read: if isAdmin();
+    }
+
+    match /attendance/{recordId} {
+      allow read: if isAdmin() || ownsAcademicRecord(resource.data);
+      allow create: if isAdmin() && validAttendanceRecord(request.resource.data);
+      allow update: if isAdmin() && validAttendanceRecord(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /marks/{recordId} {
+      allow read: if isAdmin() || ownsAcademicRecord(resource.data);
+      allow create: if isAdmin() && validMarksRecord(request.resource.data);
+      allow update: if isAdmin() && validMarksRecord(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /academicNotifications/{notificationId} {
+      allow read: if isAdmin() || matchesStudentScope(resource.data) || teacherAssignmentMatches(resource.data);
+      allow create: if (isAdmin() && validAcademicNotification(request.resource.data))
+        || (teacherAssignmentMatches(request.resource.data)
+          && validTeacherAcademicNotification(request.resource.data));
+      allow update: if (isAdmin() && validAcademicNotification(request.resource.data))
+        || (teacherAssignmentMatches(request.resource.data)
+          && validTeacherAcademicNotification(request.resource.data)
+          && resource.data.teacherUid == request.auth.uid
+          && resource.data.assignmentId == request.resource.data.assignmentId);
+      allow delete: if isAdmin()
+        || (resource.data.teacherUid == request.auth.uid
+          && teacherAssignmentMatches(resource.data));
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if signedIn()
+        && (!('teacher' in request.auth.token) || request.auth.token.teacher != true)
+        && (
+        isAdmin()
+        || (resource.data.status == 'Sent' && resource.data.category
+          == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.category
+          && (resource.data.category == 'Student' || hasLocationAudience(resource.data)))
+      );
+      allow create: if isAdmin() && validCategoryNotification(request.resource.data);
+      allow update: if isAdmin() && validCategoryNotification(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /colleges/{collegeId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /classes/{classId} {
+      allow read, write: if isAdmin();
+    }
+
+    function validMedicationReminder(data) {
+      return data.uid == request.auth.uid
+        && data.medicineName is string && data.medicineName.size() > 0 && data.medicineName.size() <= 160
+        && data.prescribedSchedule is string && data.prescribedSchedule.size() > 0 && data.prescribedSchedule.size() <= 200
+        && data.times is list && data.times.size() > 0 && data.times.size() <= 12
+        && data.startDate is string && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.endDate is string && data.endDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && (!('instructions' in data) || (data.instructions is string && data.instructions.size() <= 500));
+    }
+
+    function validUserDeliveryCreate(data) {
+      return data.uid == request.auth.uid
+        && data.medicineName is string && data.medicineName.size() > 0 && data.medicineName.size() <= 160
+        && data.pharmacyId is string && data.pharmacyId.size() > 0
+        && data.pharmacyName is string && data.pharmacyName.size() > 0 && data.pharmacyName.size() <= 160
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 100
+        && data.mode in ['delivery', 'pickup']
+        && data.status == 'Pending'
+        && (data.mode == 'pickup' || (data.deliveryAddress is string && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 400));
+    }
+
+    function validAdminDeliveryStatus(status) {
+      return status in ['Pending', 'Accepted', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled'];
+    }
+
+    match /deliveryLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /medicalUsers/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isAdmin() || (
+        isOwner(uid)
+        && isMedicalUser()
+        && request.resource.data.uid == uid
+        && request.resource.data.category == 'Medical'
+        && request.resource.data.role == 'medical'
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.location is string && request.resource.data.location.size() > 0
+        && (!('verified' in request.resource.data) || request.resource.data.verified == false)
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /pharmacies/{pharmacyId} {
+      allow read: if isMedicalUser() || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /medicineAvailability/{recordId} {
+      allow read: if isMedicalUser() || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /medicationReminders/{reminderId} {
+      allow read: if isAdmin() || (isMedicalUser() && resource.data.uid == request.auth.uid);
+      allow create: if isMedicalUser() && validMedicationReminder(request.resource.data);
+      allow update: if isMedicalUser()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && validMedicationReminder(request.resource.data);
+      allow delete: if isAdmin() || (isMedicalUser() && resource.data.uid == request.auth.uid);
+    }
+
+    match /medicineSearches/{searchId} {
+      allow read: if isAdmin() || (isMedicalUser() && resource.data.uid == request.auth.uid);
+      allow create: if isMedicalUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.query is string
+        && request.resource.data.query.size() > 0
+        && request.resource.data.query.size() <= 160;
+      allow update: if false;
+      allow delete: if isAdmin() || (isMedicalUser() && resource.data.uid == request.auth.uid);
+    }
+
+    match /deliveryRequests/{requestId} {
+      allow read: if isAdmin() || (isMedicalUser() && resource.data.uid == request.auth.uid);
+      allow create: if isMedicalUser()
+        && (request.resource.data.pharmacyId == 'unassigned'
+          || exists(/databases/$(database)/documents/pharmacies/$(request.resource.data.pharmacyId)))
+        && validUserDeliveryCreate(request.resource.data);
+      allow update: if (isAdmin() && validAdminDeliveryStatus(request.resource.data.status)) || (
+        isMedicalUser()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && resource.data.status == 'Pending'
+        && request.resource.data.status == 'Cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+      );
+      allow delete: if isAdmin();
+    }
+  }
+}

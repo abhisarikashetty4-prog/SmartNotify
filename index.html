@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartNotify – Serverless Cloud-Based Notification System</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body>
+
+    <!-- =====================================================
+         LOADING OVERLAY
+         ===================================================== -->
+    <div id="appLoader" class="app-loader">
+        <div class="loader-card">
+            <div class="spinner"></div>
+            <p>Connecting to SmartNotify Cloud...</p>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         AUTHENTICATION VIEW (Logged-Out Experience)
+         ===================================================== -->
+    <section id="authView" class="auth-wrapper hidden">
+        <div class="auth-container">
+            <!-- Left Hero Branding Panel -->
+            <div class="auth-hero">
+                <div>
+                    <div class="brand-badge">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        </svg>
+                        <span>SmartNotify Cloud</span>
+                    </div>
+                    <h1>Targeted Alerts.<br>Zero Noise.</h1>
+                    <p class="hero-subtitle">
+                        A serverless, cloud-based notification platform powered by Firebase.
+                        Automatically route real-time alerts exclusively to your community category.
+                    </p>
+
+                    <div class="hero-categories">
+                        <div class="hero-cat-item">
+                            <span class="cat-emoji" aria-hidden="true">🎓</span>
+                            <div>
+                                <strong>Student Alerts</strong>
+                                <span>Assignments, attendance, exams, timetables &amp; holidays</span>
+                            </div>
+                        </div>
+                        <div class="hero-cat-item">
+                            <span class="cat-emoji" aria-hidden="true">🏥</span>
+                            <div>
+                                <strong>Medical Updates</strong>
+                                <span>Medicine stock, emergency pharmacies &amp; health notices</span>
+                            </div>
+                        </div>
+                        <div class="hero-cat-item">
+                            <span class="cat-emoji" aria-hidden="true">🌾</span>
+                            <div>
+                                <strong>Farmer Advisories</strong>
+                                <span>Weather &amp; rainfall alerts, seeds, fertilizers &amp; crops</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-footer-note">
+                    <span>⚡ Real-time Firestore Sync</span>
+                    <span>•</span>
+                    <span>🔐 Role-Secured Access</span>
+                    <span>•</span>
+                    <span>📢 Browser &amp; FCM Push</span>
+                </div>
+            </div>
+
+            <!-- Right Auth Card -->
+            <div class="auth-card">
+                <div class="auth-tabs cols-4" role="tablist">
+                    <button type="button" class="auth-tab active" data-auth-tab="login">Student Login</button>
+                    <button type="button" class="auth-tab" data-auth-tab="register">Student Register</button>
+                    <button type="button" class="auth-tab" data-auth-tab="farmer">Farmer OTP</button>
+                    <button type="button" class="auth-tab" data-auth-tab="medical">Medical OTP</button>
+                    <button type="button" class="auth-tab" data-auth-tab="admin">Admin / Teacher</button>
+                    <button type="button" class="auth-tab" data-auth-tab="forgot">Reset</button>
+                </div>
+
+                <!-- LOGIN FORM -->
+                <form id="loginForm" class="auth-form">
+                    <h2>Welcome Back</h2>
+                    <p class="form-subtitle">Sign in to access your personalized SmartNotify dashboard.</p>
+                    <div id="loginError" class="form-error-banner hidden" role="alert"></div>
+
+                    <div class="form-group">
+                        <label for="loginEmail">Email Address</label>
+                        <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="email">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="loginPassword">Password</label>
+                        <div class="password-field">
+                            <input type="password" id="loginPassword" required placeholder="Enter your password" autocomplete="current-password">
+                            <button type="button" class="toggle-password-btn" data-target="loginPassword" aria-label="Show password">👁️</button>
+                        </div>
+                    </div>
+
+                    <div class="form-row-between">
+                        <button type="button" class="link-btn" id="goToForgotBtn">Forgot password?</button>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full" id="loginSubmitBtn">Sign In</button>
+
+                    <div class="divider"><span>or continue with</span></div>
+
+                    <button type="button" class="btn btn-outline btn-full google-btn" id="googleLoginBtn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                        </svg>
+                        Sign in with Google
+                    </button>
+                </form>
+
+                <!-- REGISTER FORM -->
+                <form id="registerForm" class="auth-form hidden">
+                    <h2>Create Account</h2>
+                    <p class="form-subtitle">Create your individual Student account.</p>
+                    <div id="registerError" class="form-error-banner hidden" role="alert"></div>
+
+                    <div class="form-group">
+                        <label for="registerName">Full Name</label>
+                        <input type="text" id="registerName" required placeholder="e.g., Aarav Sharma" autocomplete="name">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="registerEmail">Email Address</label>
+                        <input type="email" id="registerEmail" required placeholder="you@example.com" autocomplete="email">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="registerCollege">College Name <span class="required">*</span></label>
+                        <input type="text" id="registerCollege" required maxlength="120" placeholder="e.g., ABC Engineering College">
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="registerStudentId">USN / Student ID <span class="required">*</span></label>
+                            <input type="text" id="registerStudentId" required maxlength="40" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label for="registerClass">Class <span class="required">*</span></label>
+                            <input type="text" id="registerClass" required maxlength="60" placeholder="e.g., 6th Semester CSE">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="registerSemester">Semester <span class="required">*</span></label>
+                        <input type="number" id="registerSemester" required min="1" max="12" placeholder="e.g., 6">
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="registerPassword">Password</label>
+                            <div class="password-field">
+                                <input type="password" id="registerPassword" required minlength="6" placeholder="Min. 6 characters" autocomplete="new-password">
+                                <button type="button" class="toggle-password-btn" data-target="registerPassword" aria-label="Show password">👁️</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="registerConfirmPassword">Confirm Password</label>
+                            <div class="password-field">
+                                <input type="password" id="registerConfirmPassword" required minlength="6" placeholder="Repeat password" autocomplete="new-password">
+                                <button type="button" class="toggle-password-btn" data-target="registerConfirmPassword" aria-label="Show password">👁️</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full" id="registerSubmitBtn">Create Account</button>
+
+                    <div class="divider"><span>or</span></div>
+
+                    <button type="button" class="btn btn-outline btn-full google-btn" id="googleRegisterBtn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                        </svg>
+                        Continue with Google
+                    </button>
+                </form>
+
+                <!-- FARMER PHONE OTP LOGIN / REGISTRATION -->
+                <form id="farmerAuthForm" class="auth-form hidden">
+                    <h2>Farmer Sign In / Register</h2>
+                    <p class="form-subtitle">Verify your Indian mobile number with Firebase Phone Authentication.</p>
+                    <div id="farmerAuthError" class="form-error-banner hidden" role="alert"></div>
+                    <div id="farmerAuthSuccess" class="form-success-banner hidden" role="status"></div>
+                    <div class="auth-mode-toggle" role="group" aria-label="Farmer account action">
+                        <button type="button" class="btn btn-sm btn-outline active" data-phone-mode="login">Login</button>
+                        <button type="button" class="btn btn-sm btn-outline" data-phone-mode="register">Register</button>
+                    </div>
+                    <div id="farmerRegistrationFields" class="hidden">
+                        <div class="form-group">
+                            <label for="farmerFullName">Full Name <span class="required">*</span></label>
+                            <input type="text" id="farmerFullName" maxlength="120" autocomplete="name">
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="farmerVillage">Village <span class="required">*</span></label>
+                                <input type="text" id="farmerVillage" maxlength="100">
+                            </div>
+                            <div class="form-group">
+                                <label for="farmerDistrict">District <span class="required">*</span></label>
+                                <input type="text" id="farmerDistrict" maxlength="100">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="farmerPhone">Mobile Number (+91) <span class="required">*</span></label>
+                        <input type="tel" id="farmerPhone" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" required>
+                    </div>
+                    <div id="farmerRecaptchaContainer" class="recaptcha-container"></div>
+                    <button type="button" class="btn btn-primary btn-full" id="farmerSendOtpBtn">Send OTP</button>
+                    <div class="form-group hidden" id="farmerOtpGroup">
+                        <label for="farmerOtp">SMS verification code</label>
+                        <input type="text" id="farmerOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
+                    </div>
+                    <div class="auth-actions hidden" id="farmerOtpActions">
+                        <button type="button" class="btn btn-primary" id="farmerVerifyOtpBtn">Verify OTP</button>
+                        <button type="button" class="btn btn-outline" id="farmerResendOtpBtn">Resend OTP</button>
+                        <button type="button" class="link-btn" id="farmerChangePhoneBtn">Change mobile number</button>
+                        <span id="farmerOtpCountdown" class="form-subtitle"></span>
+                    </div>
+                </form>
+
+                <!-- MEDICAL PHONE OTP LOGIN / REGISTRATION -->
+                <form id="medicalAuthForm" class="auth-form medical-auth-form hidden">
+                    <div class="medical-portal-badge">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="4"/>
+                            <line x1="12" y1="8" x2="12" y2="16"/>
+                            <line x1="8" y1="12" x2="16" y2="12"/>
+                        </svg>
+                        <span>Medical Medicine Assistance System</span>
+                    </div>
+                    <h2>Medical Assistance</h2>
+                    <p class="form-subtitle">Find medicines, connect with nearby pharmacies, and manage your medication schedule.</p>
+                    <div id="medicalAuthError" class="form-error-banner hidden" role="alert"></div>
+                    <div id="medicalAuthSuccess" class="form-success-banner hidden" role="status"></div>
+                    <div class="auth-mode-toggle" role="group" aria-label="Medical account action">
+                        <button type="button" class="btn btn-sm btn-outline active" data-phone-mode="login">Login</button>
+                        <button type="button" class="btn btn-sm btn-outline" data-phone-mode="register">Register</button>
+                    </div>
+                    <div id="medicalRegistrationFields" class="hidden">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="medicalOwnerName">Full Name <span class="required">*</span></label>
+                                <input type="text" id="medicalOwnerName" maxlength="120" autocomplete="name" placeholder="e.g., Ananya Rao">
+                            </div>
+                            <div class="form-group">
+                                <label for="medicalLocation">Area / City / Pincode <span class="required">*</span></label>
+                                <input type="text" id="medicalLocation" maxlength="160" placeholder="e.g., Mysuru, 570001">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="medicalShopName">Preferred Pharmacy / Care Note <span class="optional">(Optional)</span></label>
+                            <input type="text" id="medicalShopName" maxlength="120" placeholder="e.g., Personal Care or City Pharmacy">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="medicalPhone">Mobile Number (+91) <span class="required">*</span></label>
+                        <div class="phone-prefix-input">
+                            <span class="phone-prefix-code" aria-hidden="true">+91</span>
+                            <input type="tel" id="medicalPhone" inputmode="tel" autocomplete="tel" placeholder="98765 43210" required>
+                        </div>
+                    </div>
+                    <div id="medicalRecaptchaContainer" class="recaptcha-container"></div>
+                    <button type="button" class="btn btn-medical btn-full" id="medicalSendOtpBtn">Send OTP</button>
+                    <div class="form-group hidden" id="medicalOtpGroup">
+                        <label for="medicalOtp">OTP Verification Code</label>
+                        <input type="text" id="medicalOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit OTP">
+                    </div>
+                    <div class="auth-actions hidden" id="medicalOtpActions">
+                        <button type="button" class="btn btn-medical" id="medicalVerifyOtpBtn">Verify OTP</button>
+                        <button type="button" class="btn btn-outline" id="medicalResendOtpBtn">Resend OTP</button>
+                        <button type="button" class="link-btn" id="medicalChangePhoneBtn">Change mobile number</button>
+                        <span id="medicalOtpCountdown" class="form-subtitle"></span>
+                    </div>
+                    <p class="medical-auth-note">
+                        Protected by Firebase Phone Authentication. Use your configured Firebase test phone number for local testing.
+                    </p>
+                </form>
+
+                <!-- ADMIN LOGIN FORM -->
+                <form id="adminLoginForm" class="auth-form hidden">
+                    <div class="admin-portal-badge">
+                        <span aria-hidden="true">🛡️</span>
+                        <span>Restricted Staff Portal</span>
+                    </div>
+                        <h2>Admin / Teacher Sign In</h2>
+                    <p class="form-subtitle">
+                            Sign in with authorized staff credentials. Only Admins can manage the system or create Teacher accounts.
+                    </p>
+                    <div id="adminLoginError" class="form-error-banner hidden" role="alert"></div>
+
+                    <div class="form-group">
+                        <label for="adminLoginEmail">Authorized Staff Email</label>
+                        <input type="email" id="adminLoginEmail" required placeholder="admin@smartnotify.app" autocomplete="email">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adminLoginPassword">Password</label>
+                        <div class="password-field">
+                            <input type="password" id="adminLoginPassword" required placeholder="Enter administrator password" autocomplete="current-password">
+                            <button type="button" class="toggle-password-btn" data-target="adminLoginPassword" aria-label="Show password">👁️</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-secondary btn-full" id="adminLoginSubmitBtn">
+                        🔐 Sign In to Staff Dashboard
+                    </button>
+
+                    <div class="admin-setup-note">
+                        <span>Admin and Teacher accounts cannot be created via public registration.</span>
+                        <button type="button" class="link-btn" id="adminSetupHelpBtn">
+                            How to assign an Admin account?
+                        </button>
+                    </div>
+                </form>
+
+                <!-- FORGOT PASSWORD FORM -->
+                <form id="forgotForm" class="auth-form hidden">
+                    <h2>Reset Password</h2>
+                    <p class="form-subtitle">Enter your registered email and we will send a password reset link.</p>
+                    <div id="forgotError" class="form-error-banner hidden" role="alert"></div>
+
+                    <div class="form-group">
+                        <label for="forgotEmail">Registered Email</label>
+                        <input type="email" id="forgotEmail" required placeholder="you@example.com">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full" id="forgotSubmitBtn">Send Reset Link</button>
+                    <button type="button" class="btn btn-ghost btn-full" id="backToLoginBtn">Back to Sign In</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================
+         MAIN APPLICATION SHELL (Authenticated Experience)
+         ===================================================== -->
+    <div id="appShell" class="app-shell hidden">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+        <!-- SIDEBAR NAVIGATION -->
+        <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+            <div class="sidebar-header">
+                <div class="sidebar-brand">
+                    <span class="sidebar-logo" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h1>SmartNotify</h1>
+                        <small>Serverless Cloud Alerts</small>
+                    </div>
+                </div>
+                <button type="button" id="closeSidebarBtn" class="icon-btn icon-btn-dark mobile-only" aria-label="Close menu">✕</button>
+            </div>
+
+            <div class="sidebar-role-card" id="sidebarRoleCard">
+                <div class="sidebar-role-top">
+                    <span class="role-badge" id="sidebarRoleBadge">USER</span>
+                    <span class="live-dot" title="Connected to Firestore"></span>
+                </div>
+                <div class="role-category-label" id="sidebarCategoryLabel">Loading...</div>
+                <div class="role-user-email" id="sidebarUserEmail"></div>
+            </div>
+
+            <nav class="sidebar-nav" id="sidebarNav">
+                <!-- Dynamically populated with grouped routes -->
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="push-status-box">
+                    <div class="push-status-row">
+                        <span>Browser Push</span>
+                        <span id="sidebarPushStatus" class="pill pill-muted">Off</span>
+                    </div>
+                    <button type="button" id="enablePushSidebarBtn" class="btn btn-sm btn-secondary btn-full">
+                        Enable Browser Alerts
+                    </button>
+                </div>
+
+                <button type="button" id="logoutBtn" class="btn btn-danger-outline btn-full">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                    Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE AREA -->
+        <div class="workspace">
+            <!-- TOP BAR -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open menu">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                            <line x1="3" y1="6" x2="21" y2="6"/>
+                            <line x1="3" y1="12" x2="21" y2="12"/>
+                            <line x1="3" y1="18" x2="21" y2="18"/>
+                        </svg>
+                    </button>
+                    <div class="topbar-titles">
+                        <h2 id="pageTitle">Dashboard</h2>
+                        <p id="pageSubtitle" class="topbar-subtitle">Real-time notification center</p>
+                    </div>
+                </div>
+
+                <div class="topbar-actions">
+                    <button type="button" id="enableNotificationsBtn" class="btn btn-sm btn-primary">
+                        Enable Browser Alerts
+                    </button>
+
+                    <button type="button" id="soundToggleBtn" class="btn btn-sm btn-outline" title="Toggle alert sound">
+                        🔊 Sound On
+                    </button>
+
+                    <div class="unread-chip" id="topbarUnreadChip" title="Unread notifications">
+                        <span id="topbarUnreadCount">0</span> Unread
+                    </div>
+
+                    <button type="button" id="topbarProfileBtn" class="user-pill" title="Manage Profile">
+                        <span class="user-avatar" id="topbarAvatar">U</span>
+                        <span class="user-meta">
+                            <strong id="topbarUserName">User</strong>
+                            <small id="topbarUserRole">Category</small>
+                        </span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- DYNAMIC CONTENT CONTAINER -->
+            <main id="mainContent" class="main-content">
+                <!-- Views rendered dynamically -->
+            </main>
+
+            <footer class="app-footer">
+                <span>SmartNotify – Serverless Cloud-Based Notification System</span>
+                <span>Firebase Auth • Cloud Firestore • FCM • Cloud Functions</span>
+            </footer>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         REUSABLE MODAL DIALOG
+         ===================================================== -->
+    <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="modalTitle">Modal Title</h3>
+                <button type="button" id="modalCloseBtn" class="icon-btn icon-btn-dark" aria-label="Close modal">✕</button>
+            </div>
+            <div id="modalBody" class="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         TOAST NOTIFICATION CONTAINER
+         ===================================================== -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="/src/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "smartnotify",
+  "version": "2.0.0",
+  "description": "SmartNotify – Serverless Cloud-Based Notification System built with Firebase and Vanilla JS",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "npm --prefix server start",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.2",
+    "firebase": "^12.0.0"
+  },
+  "devDependencies": {
+    "vite": "^4.5.14"
+  }
+}
